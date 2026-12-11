@@ -106,58 +106,69 @@ federated statistics: each client secret-shares a measurement (such as a binary
 value or a vector of integers) among a set of Aggregators, who jointly verify
 that it is well-formed before contributing its shares to an aggregate. PINE
 {{PINE}} adapts this same approach to federated machine learning, where each
-client's measurement is instead a gradient, and the Aggregators additionally
-verify that its L2 norm is bounded, so that no one client's update can
+client's measurement is a gradient, and the Aggregators additionally verify that
+its L2 norm satisfies a prescribed bound, so that no one client's update can
 disproportionately affect the trained model. In both constructions, the cost of
 sharding, verifying, and aggregating a measurement scales linearly with its
-dimension and can become impractical for vectors of large dimension, for
-example, in the millions.
+dimension. In particular, the communication cost from client to servers can
+become impractical for vectors of large dimension, for example, in the millions.
 
-Verifiable Distributed Point Functions (VDPF), as defined in {{DP22}} address
-this issue for a different class of high-dimensional problems. Poplar1
-({{Section 8 of VDAF}}) and Mastic {{Mastic}} use a similar functionality to let
-a client secret-share a single point in a large domain (such as the location of
-a *heavy hitter* input for Poplar1, or an input together with an associated
-weight for Mastic), so that the verification and aggregation cost is governed by
-the depth of the distributed point function's evaluation tree rather than by the
-size of the domain itself.
+Verifiable Distributed Point Functions (VDPF), as defined in {{DP22}}, provide a
+potential solution to reduce the client communication for aggregation of
+high-dimensional vectors. Poplar1 ({{Section 8 of VDAF}}) and Mastic {{Mastic}}
+use an *incremental* variant of this functionality to let a client secret-share
+a single point in a large domain (such as the location of a *heavy hitter* input
+for Poplar1, or an input together with an associated weight for Mastic).
+(Strictly speaking, Poplar1 uses a "plain" incremental distributed point
+function and adds an arithmetic sketch for verification.) Here the point is
+encoded as a path from the root of a binary tree to a leaf, and the Aggregators
+can evaluate their shares at any prefix of it, level by level, without learning
+the point itself. With such a functionality, the communication cost is governed
+by the depth of a distributed point function's binary evaluation tree, and is
+thus reduced from linear to logarithmic in the dimension.
 
 This document describes PREAMBLE, a two-party Verifiable Distributed Aggregation
-Function (VDAF) that combines both ideas, following {{PREAMBLE}}, to aggregate
+Function (VDAF) that expands on this idea, following {{PREAMBLE}}, to aggregate
 *block-sparse* vectors. Under this approach, a client's measurement, a vector of
 large dimension, is divided into fixed-size blocks, at most one of which may be
-nonzero.  PREAMBLE secret-shares this measurement without revealing which block
+nonzero. PREAMBLE secret-shares this measurement without revealing which block
 is nonzero or what it contains. It also provides a proof to verify that 1) at
-most one block is nonzero; and 2) the contents of that block satify a property
+most one block is nonzero and 2) the contents of that block satisfy a property
 that can be checked by an associated Fully Linear Proof (FLP) supplied as a
 parameter (see {{Section 7 of VDAF}}). Section {{vdaf}} specifies this generic
 composition of VDPF and FLP, and {{variants}} instantiates it with concrete
-FLPs.  PREAMBLE's communication cost scales with the block size and the depth of
-the VDPF's tree (logarithmic in the number of blocks) rather than with the
-dimension of the vector itself. The server-side cost of verification and
-aggregation still scales linearly with the dimension.
+FLPs. PREAMBLE's communication cost scales with the block size and the depth of
+the VDPF's tree (logarithmic in the number of blocks). The server-side cost of
+verification and aggregation still scales linearly with the dimension. Unlike
+Poplar1 and Mastic, PREAMBLE uses a VDPF without the "incremental" property: the
+Aggregators evaluate a Client's shares only at the leaves of the tree. This
+gives up prefix queries, but it saves communication and computation, since the
+Client's public share carries only a seed and control bits at each internal
+level, with field elements only at the leaf, and the Aggregators expand field
+elements only at the leaves.
 
 For example, consider a service that reports what kinds of photos people take at
-popular locations. The map is divided into a grid of about a million (2^20)
-tiles, and each tile is assigned a block of 100 counters, one per photo category
-such as *sky*, *person*, or *recreation*, for a total dimension of roughly 100
-million. Because the photos a client contributes in one collection period tend
-to be taken in one geographic tile, its measurement touches a small number of
-indices that could be contained in a small block: the block index identifies the
-tile, and the block content records which categories appear there, which a
-multihot FLP can limit to a small number. With PREAMBLE, the client's upload is
-dominated by the 100-entry block and grows only logarithmically with the number
-of blocks (the 20 levels of the VDPF tree). The Aggregators' verification work,
-by contrast, still grows linearly with the dimension: they must evaluate the
-VDPF down to every leaf and expand the secret shares of every coordinate there,
-before summing the blocks elementwise and running the FLP on the sum.
+popular locations. The map is divided into a grid of approximately one million
+(2^20) tiles, and each tile is assigned a block of 100 counters, one per photo
+category such as *sky*, *person*, or *recreation*, for a total dimension of
+roughly 100 million. Because the photos a client contributes in one collection
+period tend to be taken in one geographic tile, its measurement touches a small
+number of indices that could be contained in a single block: the block index
+identifies the tile, and the block content records which categories appear
+there, which a multihot FLP can limit to a small number. With PREAMBLE, the
+client's upload is dominated by the 100-entry block and grows only
+logarithmically with the number of blocks (the 20 levels of the VDPF tree, in
+the above configuration). The Aggregators' verification work, by contrast, still
+grows linearly with the dimension: they must evaluate the VDPF down to every
+leaf and expand the secret shares of every coordinate there, before summing the
+blocks elementwise and running the FLP on the sum.
 
 Another example comes from distributed model training, where each client
 contributes a locally computed gradient. For models with millions or hundreds of
 millions of parameters, the communication cost of sending a dense gradient is
-prohibitive. Recent work shows while model training is global over all parameter
-each individual client need only share the training result on a subset of the
-parameters.  PREAMBLE suits this setting, especially when a regularity
+prohibitive. Recent work shows that, although model training is global over all
+parameters, each individual client need only share its training results for a
+subset of parameters.  PREAMBLE suits this setting, especially when a regularity
 condition, such as a bounded Euclidean (L2) norm, is also enforced on the
 nonzero block.
 
@@ -257,23 +268,22 @@ derived by this document.
 
 An instance of PREAMBLE is parameterized by a `dimension` and a `block_size`
 such that `dimension = 2^depth * block_size` for some `depth >= 0`, and an
-FLP-like circuit (see {{flp}}) that checks one block's contents. Here `depth` is
-the length of a root-to-leaf path in the VDPF tree that carries the
-measurement, not counting the root, so the vector has `2^depth` blocks, one per
-leaf ({{vdpf}}). A Client's measurement is a `dimension`-length vector, divided
-into blocks of `block_size` coordinates each, of which the Client designates
-exactly one as nonzero:
+FLP-like circuit (see {{flp}}) that checks one block's contents. The VDPF tree
+({{vdpf}}) has one leaf per block, and `depth` is the length of a root-to-leaf
+path, not counting the root. A Client's measurement is a `dimension`-length
+vector divided into `2^depth` blocks of `block_size` coordinates each, of which
+the Client designates exactly one as nonzero:
 
 ~~~
 +------+------+------+------+------+------+------+------+
 |  0   |  0   |  B   |  0   |  0   |  0   |  0   |  0   |
 +------+------+------+------+------+------+------+------+
-   each block has `block_size` coordinates; `B` is the one nonzero
+   Each block has `block_size` coordinates; `B` is the one nonzero
    block
 ~~~
 {: #block-sparse-diagram title="A block-sparse measurement"}
 
-PREAMBLE proves two things about this measurement:
+PREAMBLE proves two properties of this measurement:
 
 1. Sparsity: at most one block is nonzero. This is proven by the
    one-block-sparse VDPF of {{vdpf}}, which also secret-shares the
@@ -288,7 +298,7 @@ PREAMBLE proves two things about this measurement:
 The block is encoded with `flp.encode()` and secret-shared following the FLP.
 Aggregation then proceeds as expected: each Aggregator locally sums, across
 Clients, its share of every block's *aggregatable* form (the `flp.OUTPUT_LEN`
-field elements that `flp.truncate()` maps an encoded block to) and the
+field elements that `flp.truncate()` maps an encoded block to), and the
 Collector sums the Aggregators' shares and decodes each block. The aggregate
 result (of size `2^depth * flp.OUTPUT_LEN`) is therefore one decoded result per
 block, in block order.
@@ -359,9 +369,10 @@ off the path to `leaf_index`:
   Aggregators' shares of the leaf at `leaf_index` sum to `values`.
 
 - The **Proof Correction Word** does the analogous thing for the leaf-level
-  sparsity proof ({{node-identity}}): it makes the two Aggregators' proof shares
-  combine to the same value at every leaf except `leaf_index`, which is what
-  lets {{verification}} check one-block-sparsity without revealing `leaf_index`.
+  sparsity proof ({{node-identity}}): it makes the two Aggregators' proof bytes
+  equal at every leaf, including `leaf_index`, where their seeds differ and the
+  correction is applied by exactly one of them. This is what lets
+  {{verification}} check one-block-sparsity without revealing `leaf_index`.
 
 The wire-format encoding of these types is given in {{msg-public-share}}.
 
