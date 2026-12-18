@@ -5,8 +5,8 @@
 Crypto Forum                                                    M. Blunk
 Internet-Draft                                                   J. Chen
 Intended status: Informational                                   P. Jain
-Expires: 6 May 2027                                           Apple Inc.
-                                                         2 November 2026
+Expires: 21 June 2027                                         Apple Inc.
+                                                        18 December 2026
 
 
                            The PREAMBLE VDAF
@@ -53,7 +53,7 @@ Status of This Memo
    time.  It is inappropriate to use Internet-Drafts as reference
    material or to cite them other than as "work in progress."
 
-   This Internet-Draft will expire on 6 May 2027.
+   This Internet-Draft will expire on 21 June 2027.
 
 Copyright Notice
 
