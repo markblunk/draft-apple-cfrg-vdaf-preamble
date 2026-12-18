@@ -8,10 +8,10 @@ from preamble import (PreambleCount, PreambleL1BoundSum,
                       PreambleSumVec)
 
 dir_name = os.path.dirname(os.path.abspath(__file__))
-VERSION = int(open(os.path.join(dir_name, 'VERSION')).read())
+# The path where test vectors are generated: `test_vec/` in the root of the
+# repository, regardless of the current working directory.
 TEST_VECTOR_PATH = os.environ.get('TEST_VECTOR_PATH',
-                                  os.path.join(dir_name,
-                                               'test_vec/{:02}'.format(VERSION)))
+                                  os.path.join(dir_name, '..', 'test_vec'))
 if __name__ == '__main__':
     # MultihotCountVec: a Client submits one counter per coordinate of its
     # chosen block, at most `max_weight` of them set, so the aggregate
