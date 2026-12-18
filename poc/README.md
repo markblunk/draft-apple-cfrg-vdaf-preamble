@@ -46,9 +46,9 @@ To generate test vectors, run:
 python gen_test_vec.py
 ```
 
-The vectors are written to `test_vec/{VERSION}/`, where `VERSION` is the
-contents of the file `VERSION`. Users can also specify a custom path to
-generate the test vectors in environment variable `TEST_VECTOR_PATH`:
+By default the vectors are written to [`../test_vec/`](../test_vec/). Users can
+also specify a custom path by setting the environment variable
+`TEST_VECTOR_PATH`:
 
 ```
 TEST_VECTOR_PATH=path/to/test_vec python gen_test_vec.py
