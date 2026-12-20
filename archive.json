@@ -1,6 +1,6 @@
 {
   "magic": "E!vIA5L86J2I",
-  "timestamp": "2026-12-17T04:45:35.183576+00:00",
+  "timestamp": "2026-12-20T03:46:31.928434+00:00",
   "repo": "markblunk/draft-apple-cfrg-vdaf-preamble",
   "labels": [
     {
@@ -55,5 +55,60 @@
     }
   ],
   "issues": [],
-  "pulls": []
+  "pulls": [
+    {
+      "number": 1,
+      "id": "PR_kwDOVdlADc8AAAABYJ8chg",
+      "title": "standardizing test_vec path",
+      "url": "https://github.com/markblunk/draft-apple-cfrg-vdaf-preamble/pull/1",
+      "state": "OPEN",
+      "author": "markblunk",
+      "authorAssociation": "OWNER",
+      "assignees": [],
+      "labels": [],
+      "body": "matching the pattern in https://github.com/cfrg/draft-irtf-cfrg-vdaf\n1. remove poc/VERSION\n2. output `test_vec` directory to root of repo",
+      "createdAt": "2026-12-18T22:26:53Z",
+      "updatedAt": "2026-12-18T22:26:53Z",
+      "baseRepository": "markblunk/draft-apple-cfrg-vdaf-preamble",
+      "baseRefName": "main",
+      "baseRefOid": "488b4bd9991c6fad33b5766ed9cbb117387bc29a",
+      "headRepository": "markblunk/draft-apple-cfrg-vdaf-preamble",
+      "headRefName": "mark/test-vec",
+      "headRefOid": "d05d6e36bd6f63f8f1f8a44755fc39d7cf149d29",
+      "closedAt": null,
+      "mergedAt": null,
+      "mergedBy": null,
+      "mergeCommit": null,
+      "comments": [],
+      "reviews": []
+    },
+    {
+      "number": 2,
+      "id": "PR_kwDOVdlADc8AAAABYJ-XzQ",
+      "title": "typo fixes",
+      "url": "https://github.com/markblunk/draft-apple-cfrg-vdaf-preamble/pull/2",
+      "state": "OPEN",
+      "author": "markblunk",
+      "authorAssociation": "OWNER",
+      "assignees": [],
+      "labels": [
+        "documentation"
+      ],
+      "body": "1. clarify the use of VDPF, IDPF, VIDPF in Preamble vs Mastic vs Poplar1.\n2. general cleanup to improve readability.",
+      "createdAt": "2026-12-18T22:29:37Z",
+      "updatedAt": "2026-12-18T22:29:38Z",
+      "baseRepository": "markblunk/draft-apple-cfrg-vdaf-preamble",
+      "baseRefName": "main",
+      "baseRefOid": "488b4bd9991c6fad33b5766ed9cbb117387bc29a",
+      "headRepository": "markblunk/draft-apple-cfrg-vdaf-preamble",
+      "headRefName": "mark/cleanup",
+      "headRefOid": "afe2cd89378b554e5d8e4a37cba7f761cebc4202",
+      "closedAt": null,
+      "mergedAt": null,
+      "mergedBy": null,
+      "mergeCommit": null,
+      "comments": [],
+      "reviews": []
+    }
+  ]
 }
